@@ -38,7 +38,8 @@ namespace ArchSemanticPilot
         private bool active, suspended;
         private float dwellStarted, releaseStarted = -1f, resumeStarted = -1f;
 
-        // Initial parameter value, palm separation, dominant-hand position and P3 route direction.
+        // Initial parameter value, palm separation, dominant-hand position and P3 route
+        // direction.
         private float baselineAxis, baselinePalmSeparation;
         private Vector3 baselineRightPoint, gestureDirection;
         private void Start()
@@ -85,7 +86,8 @@ namespace ArchSemanticPilot
                 right.hasAim?right.aimDirection:(right.indexTip-right.wrist).normalized,right.wrist,right.pinch,right.pointing,right.tracked);
             if(ui)
             {
-                // Hovering over the workspace suspends an unfinished edit; only a deliberate release/click commits it.
+                // Hovering over the workspace suspends an unfinished edit; only a deliberate
+                // release/click commits it.
                 if(active){suspended=true;resumeStarted=-1f;releaseStarted=-1f;}
                 else candidate=null;
                 command="";commandLatched=true;commandCooldown=Time.unscaledTime+.25f;
@@ -143,7 +145,8 @@ namespace ArchSemanticPilot
                 dwellStarted = Time.unscaledTime;
             }
 
-            // Require a continuous activationDwellSeconds pose to prevent brief misrecognition from starting an edit.
+            // Require a continuous activationDwellSeconds pose to prevent brief misrecognition
+            // from starting an edit.
             trackingStatus = "P" + (int)SelectedAxis + " | Hold open hand(s)...";
             if (Time.unscaledTime - dwellStarted < activationDwellSeconds)
                 return;
@@ -310,12 +313,22 @@ namespace ArchSemanticPilot
                     return;
                 CaptureBaseline(left, right);
                 suspended = false;
-                // Recalibrate after occlusion or a brief pose interruption so unobserved hand movement does not change parameters.
+                // Recalibrate after occlusion or a brief pose interruption so unobserved hand
+                // movement does not change parameters.
             }
 
-            float value = axis == SemanticAxis.P3 ? (float)GestureMapping.FromRouteTravel(baselineAxis, Vector3.Dot(right.wrist - baselineRightPoint, gestureDirection), candidate.travelMeters) : (float)GestureMapping.FromPalmSeparation(axis, baselineAxis, baselinePalmSeparation, Vector3.Distance(left.palm, right.palm), candidate.travelMeters);
-            // Do not create zero-displacement previews for stationary open hands, which would unnecessarily block workspace selection.
-            if(!engine.HasPreview && Mathf.Abs(value-AxisValue(axis))<.015f)return;
+            float value = axis == SemanticAxis.P3
+                ? (float)GestureMapping.FromRouteTravel(
+                    baselineAxis,
+                    Vector3.Dot(right.wrist - baselineRightPoint, gestureDirection),
+                    candidate.travelMeters)
+                : (float)GestureMapping.FromPalmSeparation(
+                    axis, baselineAxis, baselinePalmSeparation,
+                    Vector3.Distance(left.palm, right.palm), candidate.travelMeters);
+            // Do not create zero-displacement previews for stationary open hands, which would
+            // unnecessarily block workspace selection.
+            if (!engine.HasPreview && Mathf.Abs(value - AxisValue(axis)) < .015f)
+                return;
             engine.SetAxis(axis, value);
             trackingStatus = "P" + (int)axis + " ACTIVE | Close hand(s) to save";
         }
@@ -334,7 +347,8 @@ namespace ArchSemanticPilot
         }
         private void Suspend()
         {
-            // Command dwell must be continuous; tracking loss must not count toward the hold duration.
+            // Command dwell must be continuous; tracking loss must not count toward the hold
+            // duration.
             command = "";
             commandSince = Time.unscaledTime;
             leftPoseSource?.ClearTracking();
@@ -446,7 +460,8 @@ namespace ArchSemanticPilot
                     Position = origin.TransformPoint(pose.position);
             }
 
-            // Separate press/release distance thresholds reduce pinch jitter; stabilize the pointing ray during a pinch.
+            // Separate press/release distance thresholds reduce pinch jitter; stabilize the
+            // pointing ray during a pinch.
             private bool pinched;
             private bool hasPointingRay;
             private Vector3 pointingOrigin,pointingDirection;
