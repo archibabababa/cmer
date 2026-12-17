@@ -13,23 +13,17 @@ namespace ArchSemanticPilot
         public const string SourceGhSha256 = "ed70b52e3e9564f4c1dd6d7a754340fc8ea1dda0def13e97dbe361a8c66a1c75";
         public sealed class Result
         {
-            // All solid geometry, including walls, slabs, doors, windows, lighting and displays.
             public List<GeometryBase> solids;
-            // Semantic names corresponding one-to-one with solids: Scenario__Class__Owner__Role__Index.
+            // One ID per solid (Scenario__Class__Owner__Role__Index).
             public List<string> names;
-            // Anchors and start points for navigation, prompts and interaction.
             public List<Point3d> anchors, starts;
             public List<string> anchorNames;
-            // Default viewing direction lines for the main spaces.
             public List<LineCurve> views;
-            // Effective parameter values recorded in the output.
             public double p1, p2, p3, groundFloorHeight;
-            // Actual shared-portal clear widths after taper and their semantic owners.
+            // Clear widths in metres, in portalOwners order.
             public double[] portalWidths;
             public string[] portalOwners;
-            // Target volume for outer-layer volume-contract validation.
             public double nominalVolume;
-            // Projection or constraint description; usually NONE here because GeometryDomain handles constraints.
             public string projection;
             public int scenario;
             public double[] cageState;
@@ -55,13 +49,13 @@ namespace ArchSemanticPilot
                     string path = "CMER/" + (i == 0 ? "A" : "B") + "/";
                     var protocol = UnityEngine.Resources.Load<UnityEngine.TextAsset>(path + "Protocol");
                     if (protocol == null) throw new InvalidDataException("Missing CMER GH data: " + path);
-                    Load(i, null, protocol.text);
+                    Load(i, protocol.text);
                 }
         }
-        public static void Load(int scenario, string restJson, string protocolJson)
+        public static void Load(int scenario, string protocolJson)
         {
             var protocol = (Dictionary<string, object>)DataJson.Read(protocolJson);
-            var rest = restJson == null ? (Dictionary<string, object>)protocol["restModel"] : (Dictionary<string, object>)DataJson.Read(restJson);
+            var rest = (Dictionary<string, object>)protocol["restModel"];
             if ((string)rest["schema"] != "archsemantic-baseline/1" || (string)protocol["schema"] != "cmer-cage-model/1" ||
                 (string)rest["scenario"] != (scenario == 0 ? "A" : "B") || (string)rest["units"] != "metres")
                 throw new InvalidDataException("Incompatible CMER model protocol.");
@@ -82,7 +76,7 @@ namespace ArchSemanticPilot
         static Point3d[] Points(object value) => ((List<object>)value).Cast<List<object>>()
             .Select(v => new Point3d((double)v[0], (double)v[2], (double)v[1])).ToArray();
 
-        // GH Box Morph: interpolate transformed cage corners in the rest box.
+        // Match Grasshopper Box Morph using the eight corners in GH order.
         static Point3d Morph(Point3d p, Point3d[] a, Point3d[] b)
         {
             var ab = a[1] - a[0]; var ad = a[3] - a[0]; var ae = a[4] - a[0]; var d = p - a[0];
@@ -110,12 +104,14 @@ namespace ArchSemanticPilot
             var q=CageRules.Q(state);double k=CageRules.VerticalScale(scenario,state), taper=CageRules.Taper(q);
             foreach (var part in parts)
             {
-                var center = new Point3d(part.corners.Average(p=>p.X),part.corners.Average(p=>p.Y),part.corners.Average(p=>p.Z));
                 var tag=part.source.Split(new[]{"__"},StringSplitOptions.None);
                 Func<Point3d,Point3d> map=p=>CageRules.Map(CageRules.Local(p,tag[3],a,q),tag[2],a,b,taper,k);
                 Point3d[] target;
                 if(tag[3]=="DESK"||tag[3]=="BENCH"||tag[3]=="PLINTH") {
-                    center.Z=0;var mapped=map(center);target=part.corners.Select(p=>mapped+(p-center)).ToArray();
+                    // Move fixtures with their floor point and keep their dimensions.
+                    var center = new Point3d(part.corners.Average(p=>p.X),part.corners.Average(p=>p.Y),0);
+                    var mapped=map(center);
+                    target=part.corners.Select(p=>mapped+(p-center)).ToArray();
                 } else target=part.corners.Select(map).ToArray();
                 var solid = new Solid();
                 foreach (var p in part.vertices) solid.Vertices.Add(new Vertex(Morph(p,part.corners,target)));
@@ -152,7 +148,6 @@ namespace ArchSemanticPilot
         }
     }
 
-    // Small JSON reader for GH arrays, objects, numbers and strings.
     internal sealed class DataJson
     {
         readonly string text;int pos;
@@ -200,7 +195,6 @@ namespace ArchSemanticPilot
             };
             for (int room = 0; room < 3; room++)
             {
-                // Apply lightweight parameter deformation to each practice room while retaining floors, walls, roofs and observation points.
                 string owner = new[]
                 {
                     "F",
@@ -233,7 +227,7 @@ namespace ArchSemanticPilot
         }
         static void Add(LiveGeometryKernel.Result r, string owner, string cat, string role, double x, double y, double w, double d, double z, double h)
         {
-            // Practice components retain the formal naming convention but use scenario P (Practice).
+            // Practice IDs use the P prefix.
             r.names.Add("P__" + cat + "__" + owner + "__" + role + "__01");
             r.solids.Add(Solid.Prism(new[] { new Point3d(x, y, z), new Point3d(x + w, y, z), new Point3d(x + w, y + d, z), new Point3d(x, y + d, z) }, h));
         }

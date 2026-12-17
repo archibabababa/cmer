@@ -3,10 +3,8 @@ using System.Linq;
 using ArchSemanticGeometry;
 public static class CageRules
 {
-    // Evaluate the same room-cage rules exported by the authored GH definition.
     public static double Ease(double p) { p=Math.Max(-1,Math.Min(1,p)); return p*(3-p*p)/2; }
-    // Courtyard, room footprints and storey heights.
-    // Indices: courtyard W/D; F west/south; R west/south; G W/E/S/N; R/G/F/roof Z.
+    // Order follows GH (courtyard W/D, F and R west/south, G west/east/south/north, R/G/F/roof heights).
     public static double[] Dimensions(int s, double p, double q, double r)
     {
         double af=s==0?109.90:109.50, ar=s==0?115.12:115.00;
@@ -70,7 +68,7 @@ public static class CageRules
         return boxes.Select((v,i)=>Volume(v.Select(x=>Map(x,owners[i],a,b,t,zScale)).ToArray())).Sum();
     }
     public static double VerticalScale(int s,double[] p) { return TargetVolume(s)/Envelope(s,p,1); }
-    // P1: doorway + reveal wall; P2: shelter screen + prospect; P3: shared opening + display wall.
+    // P1 controls the entrance, P2 the screens and P3 the gallery opening and display.
     public static Point3d Local(Point3d p,string role,double[] a,double[] q)
     {
         string portal=role.Length>=3?role.Substring(0,3):"";
@@ -91,19 +89,12 @@ public static class CageRules
         double x=p.X-cx,y0=p.Y-cy;
         p.X=cx+x*Math.Cos(angle)-y0*Math.Sin(angle);
         p.Y=cy+x*Math.Sin(angle)+y0*Math.Cos(angle)+(axis==0?-1.2*q[0]:axis==1?.5*q[1]:-.5*q[2]);
-        p.Z*=1+(axis==0?.125:axis==1?.125:.125)*q[axis];return p;
+        p.Z*=1+.125*q[axis];return p;
     }
-    public static Point3d Transform(Point3d p,string name,int s,double[] state)
+    public static Point3d Transform(Point3d p,string owner,string role,int s,double[] state)
     {
-        var tag=name.Split(new[]{"__"},StringSplitOptions.None);var a=Dimensions(s,0,0,0);var b=D(s,state);var q=Q(state);
-        return Map(Local(p,tag[3],a,q),tag[2],a,b,Taper(q),VerticalScale(s,state));
-    }
-    // Fixtures follow their host position while their authored dimensions remain fixed.
-    public static Point3d TargetCorner(Point3d p,Point3d center,string name,int s,double[] state)
-    {
-        var tag=name.Split(new[]{"__"},StringSplitOptions.None);
-        if(tag[3]!="DESK"&&tag[3]!="BENCH"&&tag[3]!="PLINTH")return Transform(p,name,s,state);
-        center.Z=0;return Transform(center,name,s,state)+(p-center);
+        var a=Dimensions(s,0,0,0);var b=D(s,state);var q=Q(state);
+        return Map(Local(p,role,a,q),owner,a,b,Taper(q),VerticalScale(s,state));
     }
     public static double PortalWidth(int s,double[] state,string kind)
     {
@@ -114,12 +105,12 @@ public static class CageRules
             double y=kind=="EF_"?a[3]:kind=="FC_"?0:a[1];
             var l=rc?new Point3d(0,center-1.2,z):new Point3d(center-1.2,y,z);
             var h=rc?new Point3d(0,center+1.2,z):new Point3d(center+1.2,y,z);
-            string name="A__PART__"+(rc?"R":kind=="FC_"||kind=="EF_"?"F":"G")+"__"+kind+"WALL__0";
-            result=Math.Min(result,Transform(l,name,s,state).DistanceTo(Transform(h,name,s,state)));
+            string owner=rc?"R":kind=="FC_"||kind=="EF_"?"F":"G";
+            result=Math.Min(result,Transform(l,owner,kind+"WALL",s,state).DistanceTo(Transform(h,owner,kind+"WALL",s,state)));
         }return result;
     }
 
-    // Check final mapped dimensions, including taper and volume compensation.
+    // Check gallery widths after taper and volume compensation.
     static bool MappedWidthWithinLimits(Point3d from,Point3d to,string owner,
         double[] basis,double[] target,double taper,double verticalScale)
     {
@@ -134,7 +125,7 @@ public static class CageRules
         if(w<6 || h<6 || ge-w<6 || gn-h<4.5 || h-gs<9 || gw>=0 || gs>=0) return false;
         double k=VerticalScale(s,p),t=Taper(Q(p));
         if(double.IsNaN(k) || double.IsInfinity(k) || k<=0) return false;
-        // Heights use the mapped reference floor and roof underside; Legal also checks clearances.
+        // Legal also checks clear heights after slab offsets.
         if(b[10]*k<3 || b[10]*k>4.3 || b[12]*k<7 || b[12]*k>10 || (b[12]-b[11])*k<1.1) return false;
         if((b[11]-b[10]-.30)*k<1.8-1e-9 || (b[13]-b[11]-.30)*k<2.25-1e-9) return false;
         // Shared host length: 2.02 m portal plus 0.40 m total wall returns.
@@ -143,8 +134,7 @@ public static class CageRules
         if(-gw<hostMin || (s==0?-rs:-fl)<hostMin || -gs<hostMin) return false;
         double west=Math.Max(-3.6,a[4]),east=Math.Min(a[0]+3.6,a[7]);
         double north=Math.Min(a[1]+3.6,a[9]);
-        // Both west levels, then east and north: include floor and roof-slab extents.
-        // The scale varies monotonically with height, so these endpoints bound each strip.
+        // Taper is linear in height, so the floor and roof bound each strip.
         foreach(double z in new[]{3.9,6.18,6.3,9.18})
             if(!MappedWidthWithinLimits(new Point3d(west,0,z),new Point3d(0,0,z),"U_R",a,b,t,k)) return false;
         foreach(double z in new[]{6.3,9.18}) {
