@@ -13,28 +13,28 @@ MonoBehaviour:
   m_Name: Model
   m_EditorClassIdentifier: Assembly-CSharp-Editor::ArchSemanticPilot.ModelDefinition
   scenario: A
-  sourceGhSha256: 644478046d68d5c70cb8ecf9e8432c29b1310a7c8f990845683dded2ed9791cf
-  modelSha256: 43c74a9d8c138922a150e072ac6ecb78208e687b6e28e70d989a696fc448d379
+  sourceGhSha256: ed70b52e3e9564f4c1dd6d7a754340fc8ea1dda0def13e97dbe361a8c66a1c75
+  modelSha256: a8628cca584fbef56ba369b2592b5f5f8cd1eb162e8b4ec7fcbe489492b65475
   prefab: {fileID: 100001, guid: 247f883dc49b4c158484b8163ef9f509, type: 3}
   starts:
-  - {x: 4.9, y: 1.71, z: -5.59}
-  - {x: -4.1, y: 1.71, z: 2.81}
-  - {x: 13.9, y: 1.71, z: 2.81}
+  - {x: 4.9, y: 1.71, z: -5.58999977}
+  - {x: -4.1, y: 1.71, z: 2.81000023}
+  - {x: 13.9, y: 1.71, z: 2.81000023}
   viewDirections:
   - {x: 0, y: 0, z: 1}
   - {x: 0.97384121, y: 0, z: 0.227229616}
   - {x: -0.97384121, y: 0, z: 0.227229616}
   anchors:
   - id: C_INSPECT
-    position: {x: 4.9, y: 1.71, z: 4.91}
+    position: {x: 4.9, y: 1.71, z: 4.91000023}
   - id: F_INSPECT
-    position: {x: 4.9, y: 1.71, z: -5.59}
+    position: {x: 4.9, y: 1.71, z: -5.58999977}
   - id: R_INSPECT
-    position: {x: -4.1, y: 1.71, z: 2.81}
+    position: {x: -4.1, y: 1.71, z: 2.81000023}
   - id: G_INSPECT
-    position: {x: 13.9, y: 1.71, z: 2.81}
+    position: {x: 13.9, y: 1.71, z: 2.81000023}
   - id: E_INSPECT
-    position: {x: 4.9, y: 1.71, z: -10.09}
+    position: {x: 4.9, y: 1.71, z: -10.0899998}
   objectCount: 162
   triangleCount: 1944
   objects:

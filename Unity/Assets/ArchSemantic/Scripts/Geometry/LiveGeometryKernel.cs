@@ -10,7 +10,7 @@ namespace ArchSemanticPilot
 {
     public static class LiveGeometryKernel
     {
-        public const string SourceGhSha256 = "644478046d68d5c70cb8ecf9e8432c29b1310a7c8f990845683dded2ed9791cf";
+        public const string SourceGhSha256 = "ed70b52e3e9564f4c1dd6d7a754340fc8ea1dda0def13e97dbe361a8c66a1c75";
         public sealed class Result
         {
             // All solid geometry, including walls, slabs, doors, windows, lighting and displays.
